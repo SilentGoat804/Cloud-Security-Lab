@@ -13,3 +13,7 @@ crash.log
 
 # Raw screenshots (not blurred). Cleaned copies live in docs/images/
 docs/screenshots/
+
+# Audit reports have account IDs and ARNs in them. Commit a --redact copy instead.
+reports/*
+!reports/sample/

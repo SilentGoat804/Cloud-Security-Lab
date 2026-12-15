@@ -51,3 +51,27 @@ variable "flow_log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "trusted_admin_user" {
+  description = "IAM user allowed to assume the security auditor role"
+  type        = string
+  default     = "sam-admin"
+}
+
+variable "require_mfa_to_assume" {
+  description = "Only allow the auditor role to be assumed from an MFA session"
+  type        = bool
+  default     = true
+}
+
+variable "app_log_retention_days" {
+  description = "How long to keep the app server logs"
+  type        = number
+  default     = 30
+}
+
+variable "create_audit_targets" {
+  description = "Create deliberately misconfigured IAM for the audit script to find"
+  type        = bool
+  default     = true
+}

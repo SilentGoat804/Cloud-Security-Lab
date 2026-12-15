@@ -25,3 +25,14 @@ output "nat_gateway_id" {
 output "flow_log_group" {
   value = module.vpc.flow_log_group_name
 }
+
+output "iam" {
+  value = {
+    boundary_policy_arn  = module.iam.boundary_policy_arn
+    auditor_role_arn     = module.iam.auditor_role_arn
+    app_role_arn         = module.iam.app_role_arn
+    app_instance_profile = module.iam.app_instance_profile_name
+    app_log_group        = module.iam.app_log_group_name
+    access_analyzer_arn  = module.iam.access_analyzer_arn
+  }
+}

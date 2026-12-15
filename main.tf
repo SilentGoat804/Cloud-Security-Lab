@@ -9,3 +9,13 @@ module "vpc" {
   db_port                 = var.db_port
   flow_log_retention_days = var.flow_log_retention_days
 }
+
+module "iam" {
+  source = "./modules/iam"
+
+  name                   = var.project_name
+  trusted_admin_user     = var.trusted_admin_user
+  require_mfa_to_assume  = var.require_mfa_to_assume
+  app_log_retention_days = var.app_log_retention_days
+  create_audit_targets   = var.create_audit_targets
+}

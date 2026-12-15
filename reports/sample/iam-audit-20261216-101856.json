@@ -1,0 +1,69 @@
+{
+  "account": "<account-id>",
+  "generated": "2026-12-15 23:18 UTC",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "check": "External access",
+      "resource": "arn:aws:iam::<account-id>:role/cloud-security-lab-audit-target-open-trust",
+      "detail": "Access Analyzer: AWS::IAM::Role reachable by AWS=*",
+      "cis": ""
+    },
+    {
+      "severity": "HIGH",
+      "check": "Over broad inline policy",
+      "resource": "cloud-security-lab-audit-target-user / too-much-access",
+      "detail": "Full admin: Action \"*\" on Resource \"*\"",
+      "cis": ""
+    },
+    {
+      "severity": "HIGH",
+      "check": "Over broad managed policy",
+      "resource": "cloud-security-lab-audit-target-wildcards",
+      "detail": "Privilege escalation possible: iam:attachrolepolicy, iam:passrole on every resource",
+      "cis": ""
+    },
+    {
+      "severity": "HIGH",
+      "check": "Risky trust policy",
+      "resource": "cloud-security-lab-audit-target-open-trust",
+      "detail": "Any AWS account in the world can assume this role",
+      "cis": ""
+    },
+    {
+      "severity": "MEDIUM",
+      "check": "Over broad managed policy",
+      "resource": "cloud-security-lab-audit-target-wildcards",
+      "detail": "Service wildcard s3:* on every resource",
+      "cis": ""
+    },
+    {
+      "severity": "MEDIUM",
+      "check": "Over broad managed policy",
+      "resource": "cloud-security-lab-audit-target-wildcards",
+      "detail": "Service wildcard ec2:* on every resource",
+      "cis": ""
+    },
+    {
+      "severity": "MEDIUM",
+      "check": "Policy attached to user",
+      "resource": "cloud-security-lab-audit-target-user",
+      "detail": "Permissions attached directly instead of through a group: too-much-access, cloud-security-lab-audit-target-wildcards",
+      "cis": "1.15"
+    },
+    {
+      "severity": "LOW",
+      "check": "Root usage",
+      "resource": "root",
+      "detail": "Root user signed in 0 day(s) ago. Use it only for tasks that need it",
+      "cis": "1.7"
+    },
+    {
+      "severity": "INFO",
+      "check": "Permissions boundary",
+      "resource": "cloud-security-lab-permissions-boundary",
+      "detail": "Used as a permissions boundary on 3 identities (not checked as a grant)",
+      "cis": ""
+    }
+  ]
+}
