@@ -1,0 +1,15 @@
+# Terraform state can contain secrets and account details. Never commit it.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl.bak
+
+# AWS credentials, just in case
+.aws/
+*.pem
+
+# Raw screenshots (not blurred). Cleaned copies live in docs/images/
+docs/screenshots/
