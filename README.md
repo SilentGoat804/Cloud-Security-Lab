@@ -19,7 +19,7 @@ I tear it down after each session to keep costs low and rebuild it when I need i
 
 Within an hour of deploying Project 1, the VPC flow logs caught an internet scanner probing the NAT gateway on port 554, looking for exposed security cameras. [Details here](docs/project-01-secure-vpc.md#something-i-didnt-expect).
 
-Project 2's audit script flagged the lab's own permissions boundary as "full admin" on its first run. A boundary is a ceiling, not a grant, so I taught the script the difference. [Details here](docs/project-02-iam-hardening.md#something-i-didnt-expect).
+Project 2's audit script flagged the lab's own permissions boundary as full admin the first time I ran it, and I had to work out why. [Details here](docs/project-02-iam-hardening.md#something-i-didnt-expect).
 
 ![Project 1 architecture](diagrams/project-01-vpc-architecture.png)
 

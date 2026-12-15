@@ -1,20 +1,20 @@
 # Project 2: IAM hardening and policy audit
 
-Second project in my cloud security lab. Project 1 locked down the network. This one locks down who can do what in the account, and adds a Python script that audits IAM and reports anything risky.
+Second project in my cloud security lab. Project 1 was the network. This one is about who can do what in the account. I set up IAM with least privilege using Terraform, then wrote a Python script that audits the account and reports anything risky.
 
-The idea was least privilege everywhere: every role only gets what it needs, there's a hard ceiling on top of that in case a policy is too generous, and there's a way to prove it all instead of just saying it. To test the audit properly I also seeded some deliberately bad IAM into the account so there was something real to find.
+To test the script properly I also added some deliberately bad IAM to the account, so it had real problems to find.
 
 ## Architecture
 
 ![architecture](../diagrams/project-02-iam-architecture.png)
 
-* **Password policy**: 14+ characters, all character types, can't reuse the last 24 (CIS 1.8 and 1.9). No forced expiry, since NIST now says that makes passwords weaker.
-* **IAM Access Analyzer**: account level, flags anything that can be reached from outside the account. Free.
-* **Permissions boundary**: a ceiling on every role in the lab. Even if a role's own policy is too broad, it can't go past this.
-* **Security auditor role**: read only (SecurityAudit). Only my admin user can assume it, only with MFA, for 1 hour max. The audit script runs as this role.
-* **App role and instance profile**: for the app servers from Project 1. Can read its own config from Parameter Store, write to its own log group, and be reached through Session Manager. No SSH keys needed.
-* **Seeded misconfigurations**: a user with full admin as an inline policy, a policy with service wildcards and `iam:PassRole` on everything, and a role any AWS account can try to assume. None of them can actually be used (no password, no keys, deny-all policy on the role).
-* **`scripts/iam_audit.py`**: read only boto3 script that checks the account and saves a JSON and Markdown report.
+* Password policy: at least 14 characters, needs upper and lower case, numbers and symbols, and can't reuse the last 24 passwords (CIS 1.8 and 1.9). I didn't set an expiry because NIST now recommends against forcing password changes.
+* IAM Access Analyzer for the account. It flags anything that can be reached from outside the account. It's free.
+* A permissions boundary on every role in the lab. It sets the most a role can ever do, even if its own policy gives it more.
+* A security auditor role. Read only (SecurityAudit). Only my admin user can assume it, only with MFA, for an hour at most. The audit script runs as this role.
+* An app role for the app servers from Project 1. It can read its own settings from Parameter Store, write to its own log group, and be reached through Session Manager so there's no need for SSH keys.
+* Deliberately bad IAM for testing: a user with full admin, a policy with wildcards and `iam:PassRole` on everything, and a role that any AWS account can try to assume. None of them can actually be used. The user has no password or keys, and the role has a policy that denies everything.
+* `scripts/iam_audit.py`, a read only Python script that checks the account and saves a report in JSON and Markdown.
 
 ## Tools
 
@@ -22,26 +22,26 @@ Terraform, AWS CLI, IAM, IAM Access Analyzer, STS, Systems Manager Parameter Sto
 
 ## Security decisions
 
-* **The boundary does the heavy lifting.** It keeps every lab role in Sydney, stops them creating users, access keys or passwords, stops them creating a new role without the same boundary (a common way to escalate), stops them removing or editing the boundary, and stops them switching off CloudTrail, Config, GuardDuty, flow logs or Access Analyzer.
-* **No long lived credentials.** I use `aws login` for temporary credentials instead of access keys, and the boundary blocks any lab role from creating new ones.
-* **The auditor can only be assumed by me, with MFA.** The trust policy names my user exactly instead of trusting the whole account.
-* **App role scoped to its own resources.** Parameter Store access is limited to `/cloud-security-lab/app/*` and logging to its own log group. Trust is limited to EC2 in my own account (`aws:SourceAccount`).
-* **The audit script is read only.** It can't change anything, so it's safe to run any time and later in CI.
+* The permissions boundary keeps every lab role in the Sydney region. It also stops them creating users, access keys or passwords, creating new roles without the boundary on them, removing or changing the boundary, and turning off CloudTrail, Config, GuardDuty, flow logs or Access Analyzer.
+* No long lived access keys. I use `aws login` to get temporary credentials instead.
+* The auditor role trusts my user by name, not the whole account, and needs MFA.
+* The app role can only touch its own Parameter Store path (`/cloud-security-lab/app/*`) and its own log group, and only EC2 in my account can use it.
+* The audit script only reads, so it can't break anything.
 
 ## What the audit checks
 
 | Area | Checks |
 |---|---|
 | Root | MFA on, no access keys, recent root sign in |
-| Password policy | exists, length 14+, reuse prevention 24 |
-| Users | console access without MFA, old or unused access keys, more than one key, policies attached directly instead of through groups |
-| Policies | full admin (`*` on `*`), service wildcards like `s3:*`, `NotAction` allows, privilege escalation actions like `iam:PassRole` on every resource |
-| Roles | trust open to anyone, trust to other accounts without an ExternalId, no MFA on assume, unused roles, missing permissions boundary |
-| Access Analyzer | analyzer exists, any active external access findings |
+| Password policy | exists, at least 14 characters, reuse prevention 24 |
+| Users | console access without MFA, old or unused access keys, more than one key, policies attached to the user instead of a group |
+| Policies | full admin (`*` on `*`), wildcards like `s3:*`, `NotAction`, actions that let someone give themselves more access like `iam:PassRole` on everything |
+| Roles | trust open to anyone, trust to another account without an ExternalId, no MFA needed, unused roles, no permissions boundary |
+| Access Analyzer | analyzer exists, any active findings |
 
-Each finding gets a severity and a CIS reference where there is one. `--redact` hides the account ID in saved reports, and `--fail-on high` exits with an error code so it can block a CI pipeline (Project 6).
+Each finding has a severity and a CIS reference where there is one. `--redact` hides the account ID in the saved report, and `--fail-on high` makes the script exit with an error, which I'll use in the CI pipeline in Project 6.
 
-A redacted sample report is in [reports/sample](../reports/sample).
+There's a redacted sample report in [reports/sample](../reports/sample).
 
 ## Running it
 
@@ -56,7 +56,7 @@ $role = (terraform output -json iam | ConvertFrom-Json).auditor_role_arn
 python scripts\iam_audit.py --role-arn $role
 ```
 
-`-target` deploys just the IAM part so I don't pay for the NAT gateway from Project 1 when I don't need it. Then `terraform destroy` at the end.
+I used `-target` to deploy only the IAM part, so the NAT gateway from Project 1 wasn't running and costing money. Then `terraform destroy` when I'm done.
 
 ## Screenshots
 
@@ -68,69 +68,63 @@ Plan came out at 17 resources:
 
 ![plan](images/project-02/02-plan.png)
 
-Password policy in the console:
+Password policy:
 
 ![password policy](images/project-02/04-password-policy.png)
 
-Auditor role trust policy. Only my user, only with MFA:
+Auditor role trust policy, only my user and only with MFA:
 
 ![trust policy](images/project-02/05-auditor-trust-policy.png)
 
-The boundary is attached to all 3 lab roles:
+The boundary attached to all 3 lab roles:
 
 ![boundary attached](images/project-02/07-boundary-attached.png)
 
-Access Analyzer flagged the open trust role on its own:
+Access Analyzer found the open role:
 
 ![access analyzer](images/project-02/08-access-analyzer-finding.png)
 
-Audit run as the auditor role. Everything it flags HIGH is a seeded misconfiguration, so the real account setup is clean:
+Audit run as the auditor role. All the HIGH findings are the deliberately bad IAM, so the rest of the account is fine:
 
 ![audit](images/project-02/09-audit-as-auditor-role.png)
 
 More in [images/project-02](images/project-02).
 
-## Proving the boundary works
+## Testing the boundary
 
-The auditor role has SecurityAudit, which allows `ec2:DescribeInstances` in any region. So I assumed the role and ran the same command twice. In Sydney it worked. In us-east-1 it was blocked, and AWS said exactly why:
+The auditor role is allowed to list EC2 instances in any region. To check the boundary was actually doing something, I assumed the role and tried it in Sydney and then in us-east-1. Sydney worked. us-east-1 was blocked, and the error said it was because of an explicit deny in the permissions boundary.
 
 ![boundary test](images/project-02/10b-boundary-test-us-east-1-denied.png)
 
-> explicit deny in a permissions boundary
-
-Same role, same permission, different region. The only thing stopping it is the boundary.
-
 ## Something I didn't expect
 
-**My own audit flagged my own security control.** The first run as the auditor role marked the permissions boundary as HIGH, "full admin, not attached to anything". The boundary does start with `Allow *` on `*`, because a boundary is a ceiling, not a grant. It never gives anything on its own, and the denies under it do the real work. It also wasn't "not attached". AWS counts boundary use separately from normal policy attachments. I changed the script to recognise policies used only as boundaries and report them as INFO instead.
+The first time I ran the audit as the auditor role, it flagged my own permissions boundary as HIGH, saying it was full admin and not attached to anything. The boundary does start with `Allow *` on `*`, but that's how boundaries work. A boundary only sets a limit, it doesn't give any access by itself, and the deny rules below it are what matter. It also was attached, but AWS counts boundaries separately from normal attachments, so the script thought it wasn't. I changed the script so policies only used as boundaries show up as INFO instead.
 
 ![false positive](images/project-02/troubleshooting/t1-boundary-false-positive.png)
 
-**The console's summary view made the boundary look worse than it is.** It showed "Explicit deny (487 of 497 services)", which reads like it blocks almost everything. That's the region deny, and it only applies outside Sydney. The summary doesn't show conditions. The JSON does:
+The console made the boundary look strange too. The summary view said "Explicit deny (487 of 497 services)", like it blocked nearly everything. That's the region rule, which only applies outside Sydney, but the summary view doesn't show conditions. I had to switch to the JSON view to see it properly.
 
 ![summary view](images/project-02/06a-boundary-summary-view.png)
 ![json](images/project-02/06b-boundary-json-region-deny.png)
 
-**Access Analyzer and my script agreed.** Both independently flagged the open trust role, which was a good check that the script's trust policy logic was right.
-
 ## Problems I ran into
 
-**Expired credentials again.** Same as Project 1. Old exported credentials were still loaded in PowerShell, so the CLI and boto3 kept using them and failed with "refreshed credentials are still expired". Clearing the `AWS_*` environment variables, running `aws login` again and re-exporting fixed it.
+**Expired credentials again.** Same thing as Project 1. Old credentials were still loaded in PowerShell and kept getting used, so I got "refreshed credentials are still expired". I cleared them, ran `aws login` again and exported new ones.
 
 ![expired credentials](images/project-02/troubleshooting/t2-expired-credentials.png)
 
-**I wasn't sure the MFA condition would work with `aws login`.** I put it in expecting I might have to turn it off. It worked: the `aws login` session counts as an MFA session, so the auditor role assumed fine.
+**Not sure MFA would work with `aws login`.** I wasn't sure an `aws login` session would count as MFA for the auditor role. It did, so I didn't need to turn the MFA condition off.
 
-**Pasting several commands at once joined them into one line** and the script got the next command as arguments. Running them one at a time fixed it.
+**Pasting commands.** When I pasted a few commands at once they got joined onto one line and the script failed. Running them one at a time fixed it.
 
 ## What I learned
 
-Least privilege isn't just writing small policies. It's layers: the role's own policy, a boundary that caps it no matter what, trust policies that control who can even get in, and something that checks all of it. Building the audit taught me what risky IAM actually looks like (wildcards, PassRole, open trust) and why each one matters. The false positive taught me that a security tool has to understand context, or people start ignoring it.
+The thing that stuck with me most was my own audit flagging my permissions boundary. I didn't really get the difference between a policy that gives access and a boundary that limits it until the script got it wrong and I had to work out why. I also learned what risky IAM looks like, like wildcards, `iam:PassRole` on everything, and roles anyone can assume, and how to check for it with Python. Testing the boundary in another region and seeing AWS block it was the moment it made sense.
 
 ## What I'd do next
 
-* Move my own admin access to IAM Identity Center so there are no IAM users left at all
+* Move my admin access to IAM Identity Center so there are no IAM users at all
 * Run the audit on a schedule with Lambda and send HIGH findings to SNS (Project 4)
 * Add the audit to the CI pipeline with `--fail-on high` (Project 6)
-* Turn on Access Analyzer's unused access findings (paid) to find permissions roles never use
-* Use AWS Organizations SCPs as an account wide ceiling instead of per role boundaries (Project 8)
+* Turn on Access Analyzer's unused access findings to find permissions that never get used (this one costs money)
+* Use AWS Organizations SCPs as a limit across the whole account instead of on each role (Project 8)
