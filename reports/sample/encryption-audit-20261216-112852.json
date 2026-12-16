@@ -1,0 +1,20 @@
+{
+  "account": "<account-id>",
+  "generated": "2026-12-16 00:28 UTC",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "check": "S3 HTTPS only",
+      "resource": "cloud-security-lab-audit-target-<account-id>",
+      "detail": "Bucket policy does not deny plain HTTP requests",
+      "cis": "2.1.1"
+    },
+    {
+      "severity": "LOW",
+      "check": "S3 encryption key",
+      "resource": "cloud-security-lab-audit-target-<account-id>",
+      "detail": "Uses SSE-S3 (AWS owned key). No control over the key or audit trail of its use",
+      "cis": ""
+    }
+  ]
+}

@@ -21,3 +21,7 @@ output "app_log_group_name" {
 output "access_analyzer_arn" {
   value = aws_accessanalyzer_analyzer.account.arn
 }
+
+output "app_role_name" {
+  value = aws_iam_role.app.name
+}

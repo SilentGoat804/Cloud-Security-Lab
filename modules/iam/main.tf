@@ -214,6 +214,33 @@ data "aws_iam_policy_document" "auditor_extra" {
     ]
     resources = ["*"]
   }
+
+  # For scripts/encryption_audit.py (Project 3). All read only.
+  statement {
+    sid    = "EncryptionAuditNeeds"
+    effect = "Allow"
+    actions = [
+      "kms:ListKeys",
+      "kms:ListAliases",
+      "kms:DescribeKey",
+      "kms:GetKeyRotationStatus",
+      "ec2:GetEbsEncryptionByDefault",
+      "ec2:GetEbsDefaultKmsKeyId",
+      "ec2:DescribeVolumes",
+      "ec2:DescribeSnapshots",
+      "s3:ListAllMyBuckets",
+      "s3:GetBucketLocation",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetBucketPolicy",
+      "s3:GetBucketPublicAccessBlock",
+      "rds:DescribeDBInstances",
+      "rds:DescribeDBParameters",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeListeners",
+      "logs:DescribeLogGroups",
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "auditor_extra" {
@@ -256,6 +283,7 @@ resource "aws_iam_role" "app" {
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/${var.name}/app"
   retention_in_days = var.app_log_retention_days
+  kms_key_id        = var.app_log_kms_key_arn
 }
 
 data "aws_iam_policy_document" "app" {

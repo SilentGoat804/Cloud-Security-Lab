@@ -17,3 +17,8 @@ variable "app_log_retention_days" {
 variable "create_audit_targets" {
   type = bool
 }
+
+variable "app_log_kms_key_arn" {
+  type    = string
+  default = null
+}

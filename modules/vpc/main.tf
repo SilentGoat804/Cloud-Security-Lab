@@ -218,6 +218,7 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
 resource "aws_cloudwatch_log_group" "flow_logs" {
   name              = "/aws/vpc/${var.name}/flow-logs"
   retention_in_days = var.flow_log_retention_days
+  kms_key_id        = var.flow_log_kms_key_arn
 }
 
 data "aws_iam_policy_document" "flow_logs_assume" {

@@ -36,3 +36,15 @@ output "iam" {
     access_analyzer_arn  = module.iam.access_analyzer_arn
   }
 }
+
+output "encryption" {
+  value = {
+    data_key_arn    = module.encryption.data_key_arn
+    logs_key_arn    = module.encryption.logs_key_arn
+    bucket_name     = module.encryption.bucket_name
+    alb_url         = module.encryption.alb_url
+    app_instance_id = module.encryption.app_instance_id
+    db_endpoint     = module.encryption.db_endpoint
+    db_secret_arn   = module.encryption.db_secret_arn
+  }
+}

@@ -25,3 +25,8 @@ variable "db_port" {
 variable "flow_log_retention_days" {
   type = number
 }
+
+variable "flow_log_kms_key_arn" {
+  type    = string
+  default = null
+}

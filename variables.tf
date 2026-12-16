@@ -75,3 +75,15 @@ variable "create_audit_targets" {
   type        = bool
   default     = true
 }
+
+variable "instance_type" {
+  description = "EC2 size for the app server (free tier eligible)"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "db_instance_class" {
+  description = "RDS size for the database (free tier eligible)"
+  type        = string
+  default     = "db.t4g.micro"
+}
